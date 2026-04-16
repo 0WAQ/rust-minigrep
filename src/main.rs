@@ -6,8 +6,7 @@ use minigrep::{search, search_case_insensitive};
 
 fn main() {
     // 不支持 Unicode, 请使用 args_os()
-    let args: Vec<String> = env::args().collect();
-    let config = Config::build(&args).unwrap_or_else(|err| {
+    let config = Config::build(env::args()).unwrap_or_else(|err| {
         eprintln!("Problem parsing argumnts: {}", err);
         process::exit(1);
     });
@@ -41,14 +40,21 @@ struct Config {
 }
 
 impl Config {
-    fn build(args: &[String]) -> Result<Config, &'static str> {
-        if args.len() < 3 {
-            return Err("not enough argument");
-        }
+    fn build(
+        mut args: impl Iterator<Item = String>
+    ) -> Result<Config, &'static str> {
+        args.next();
 
-        let query = args[1].clone();
-        let file_path = args[2].clone();
+        let query: String = match args.next() {
+            Some(arg) => arg,
+            None => return Err("Didn't get a query string"),
+        };
         
+        let file_path: String = match args.next() {
+            Some(arg) => arg,
+            None => return Err("Didn't get a file_path string")
+        };
+
         let ignore_case = env::var("IGNORE_CASE").is_ok();
         
         Ok(Config { query, file_path, ignore_case })
